@@ -11,29 +11,20 @@ import com.app.entity.User;
 import com.app.repository.UserRepository;
 
 @Service
-public class StudentDiscoveryService
-        implements IStudentDiscoveryService {
+public class StudentDiscoveryService implements IStudentDiscoveryService {
 
-    @Autowired
-    private StudentDiscoveryDAO discoveryDAO;
+	@Autowired
+	private StudentDiscoveryDAO discoveryDAO;
 
-    @Autowired
-    private UserRepository userRepository;
+	@Autowired
+	private UserRepository userRepository;
 
-    @Override
-    public List<StudentDiscoveryDTO> discoverStudents(
-            String userName) {
+	@Override
+	public List<StudentDiscoveryDTO> discoverStudents(String userName) {
 
-        User user = userRepository
-            .findByUserName(userName)
-            .orElseThrow(() ->
-                new IllegalArgumentException(
-                    "Student not found"
-                )
-            );
+		User user = userRepository.findByUserName(userName)
+				.orElseThrow(() -> new IllegalArgumentException("Student not found"));
 
-        return discoveryDAO.findStudents(
-            user.getId().toString()
-        );
-    }
+		return discoveryDAO.findStudents(user.getId().toString());
+	}
 }

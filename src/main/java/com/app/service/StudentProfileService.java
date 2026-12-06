@@ -16,93 +16,78 @@ import com.app.repository.UserRepository;
 @Service
 public class StudentProfileService implements IStudentProfileService {
 
-    private final StudentProfileDAO studentProfileDAO;
-    private final UserRepository userRepository;
+	private final StudentProfileDAO studentProfileDAO;
+	private final UserRepository userRepository;
 
-    public StudentProfileService(
-            StudentProfileDAO studentProfileDAO,
-            UserRepository userRepository) {
+	public StudentProfileService(StudentProfileDAO studentProfileDAO, UserRepository userRepository) {
 
-        this.studentProfileDAO = studentProfileDAO;
-        this.userRepository = userRepository;
-    }
+		this.studentProfileDAO = studentProfileDAO;
+		this.userRepository = userRepository;
+	}
 
-    @Override
-    @Transactional(readOnly = true)
-    public StudentProfileResponseDTO getProfile(String username) {
+	@Override
+	@Transactional(readOnly = true)
+	public StudentProfileResponseDTO getProfile(String username) {
 
-        User user = getUser(username);
+		User user = getUser(username);
 
-        Optional<StudentProfile> existingProfile =
-                studentProfileDAO.findByUserId(user.getId());
+		Optional<StudentProfile> existingProfile = studentProfileDAO.findByUserId(user.getId());
 
-        StudentProfile profile = existingProfile.orElse(null);
+		StudentProfile profile = existingProfile.orElse(null);
 
-        return toResponse(user, profile);
-    }
+		return toResponse(user, profile);
+	}
 
-    @Override
-    @Transactional
-    public StudentProfileResponseDTO saveProfile(
-            String username,
-            StudentProfileRequestDTO request) {
+	@Override
+	@Transactional
+	public StudentProfileResponseDTO saveProfile(String username, StudentProfileRequestDTO request) {
 
-        if (request == null) {
-            throw new IllegalArgumentException(
-                    "Profile details are required");
-        }
+		if (request == null) {
+			throw new IllegalArgumentException("Profile details are required");
+		}
 
-        User user = getUser(username);
+		User user = getUser(username);
 
-        StudentProfile profile = studentProfileDAO
-                .findByUserId(user.getId())
-                .orElseGet(() -> {
-                    StudentProfile newProfile = new StudentProfile();
-                    newProfile.setUser(user);
-                    return newProfile;
-                });
+		StudentProfile profile = studentProfileDAO.findByUserId(user.getId()).orElseGet(() -> {
+			StudentProfile newProfile = new StudentProfile();
+			newProfile.setUser(user);
+			return newProfile;
+		});
 
-        profile.setBio(request.getBio());
-        profile.setProgram(request.getProgram());
-        profile.setAcademicYear(request.getAcademicYear());
-        profile.setMajor(request.getMajor());
-        profile.setProfileImageUrl(request.getProfileImageUrl());
+		profile.setBio(request.getBio());
+		profile.setProgram(request.getProgram());
+		profile.setAcademicYear(request.getAcademicYear());
+		profile.setMajor(request.getMajor());
+		profile.setProfileImageUrl(request.getProfileImageUrl());
 
-        StudentProfile savedProfile =
-                studentProfileDAO.save(profile);
+		StudentProfile savedProfile = studentProfileDAO.save(profile);
 
-        return toResponse(user, savedProfile);
-    }
+		return toResponse(user, savedProfile);
+	}
 
-    private User getUser(String username) {
+	private User getUser(String username) {
 
-        return userRepository.findByUserName(username)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Student account not found"));
-    }
+		return userRepository.findByUserName(username)
+				.orElseThrow(() -> new IllegalArgumentException("Student account not found"));
+	}
 
-    private StudentProfileResponseDTO toResponse(
-            User user,
-            StudentProfile profile) {
+	private StudentProfileResponseDTO toResponse(User user, StudentProfile profile) {
 
-        StudentProfileResponseDTO response =
-                new StudentProfileResponseDTO();
+		StudentProfileResponseDTO response = new StudentProfileResponseDTO();
 
-        response.setUserId(user.getId());
-        response.setUserName(user.getUserName());
-        response.setFullName(user.getFullName());
-        response.setEmail(user.getEmail());
+		response.setUserId(user.getId());
+		response.setUserName(user.getUserName());
+		response.setFullName(user.getFullName());
+		response.setEmail(user.getEmail());
 
-        if (profile != null) {
-            response.setBio(profile.getBio());
-            response.setProgram(profile.getProgram());
-            response.setAcademicYear(profile.getAcademicYear());
-            response.setMajor(profile.getMajor());
-            response.setProfileImageUrl(
-                    profile.getProfileImageUrl());
-        }
+		if (profile != null) {
+			response.setBio(profile.getBio());
+			response.setProgram(profile.getProgram());
+			response.setAcademicYear(profile.getAcademicYear());
+			response.setMajor(profile.getMajor());
+			response.setProfileImageUrl(profile.getProfileImageUrl());
+		}
 
-        return response;
-    }
+		return response;
+	}
 }
