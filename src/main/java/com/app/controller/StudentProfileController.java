@@ -20,66 +20,38 @@ import com.app.service.IStudentProfileService;
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class StudentProfileController {
 
-    @Autowired
-    private IStudentProfileService studentProfileService;
+	@Autowired
+	private IStudentProfileService studentProfileService;
 
-    @Autowired
-    private ResponseGenerator responseGenerator;
+	@Autowired
+	private ResponseGenerator responseGenerator;
 
-    @GetMapping
-    public ResponseEntity<?> getProfile(
-            Principal principal,
-            @RequestHeader HttpHeaders headers) {
+	@GetMapping
+	public ResponseEntity<?> getProfile(Principal principal, @RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        if (principal == null) {
-            return responseGenerator.errorResponse(
-                    context,
-                    "Unauthorized",
-                    HttpStatus.UNAUTHORIZED
-            );
-        }
+		if (principal == null) {
+			return responseGenerator.errorResponse(context, "Unauthorized", HttpStatus.UNAUTHORIZED);
+		}
 
-        StudentProfileResponseDTO response =
-                studentProfileService.getProfile(
-                        principal.getName());
+		StudentProfileResponseDTO response = studentProfileService.getProfile(principal.getName());
 
-        return responseGenerator.successResponse(
-                context,
-                response,
-                HttpStatus.OK
-        );
-    }
+		return responseGenerator.successResponse(context, response, HttpStatus.OK);
+	}
 
-    @PutMapping
-    public ResponseEntity<?> saveProfile(
-            @RequestBody StudentProfileRequestDTO request,
-            Principal principal,
-            @RequestHeader HttpHeaders headers) {
+	@PutMapping
+	public ResponseEntity<?> saveProfile(@RequestBody StudentProfileRequestDTO request, Principal principal,
+			@RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        if (principal == null) {
-            return responseGenerator.errorResponse(
-                    context,
-                    "Unauthorized",
-                    HttpStatus.UNAUTHORIZED
-            );
-        }
+		if (principal == null) {
+			return responseGenerator.errorResponse(context, "Unauthorized", HttpStatus.UNAUTHORIZED);
+		}
 
-        StudentProfileResponseDTO response =
-                studentProfileService.saveProfile(
-                        principal.getName(),
-                        request
-                );
+		StudentProfileResponseDTO response = studentProfileService.saveProfile(principal.getName(), request);
 
-        return responseGenerator.successResponse(
-                context,
-                response,
-                HttpStatus.OK
-        );
-    }
+		return responseGenerator.successResponse(context, response, HttpStatus.OK);
+	}
 }

@@ -16,83 +16,50 @@ import com.app.response.ResponseGenerator;
 import com.app.response.TransactionContext;
 import com.app.service.IStudentInterestService;
 
-
 @RestController
 @RequestMapping("/api/student/my-interests")
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class StudentInterestController {
 
-    @Autowired
-    private IStudentInterestService studentInterestService;
+	@Autowired
+	private IStudentInterestService studentInterestService;
 
-    @Autowired
-    private ResponseGenerator responseGenerator;
+	@Autowired
+	private ResponseGenerator responseGenerator;
 
-    @GetMapping
-    public ResponseEntity<?> getMyInterests(
-            Principal principal,
-            @RequestHeader HttpHeaders headers) {
+	@GetMapping
+	public ResponseEntity<?> getMyInterests(Principal principal, @RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        if (principal == null) {
-            return responseGenerator.errorResponse(
-                    context,
-                    "Unauthorized",
-                    HttpStatus.UNAUTHORIZED
-            );
-        }
+		if (principal == null) {
+			return responseGenerator.errorResponse(context, "Unauthorized", HttpStatus.UNAUTHORIZED);
+		}
 
-        List<InterestResponseDTO> response =
-                studentInterestService.getMyInterests(
-                        principal.getName());
+		List<InterestResponseDTO> response = studentInterestService.getMyInterests(principal.getName());
 
-        return responseGenerator.successResponse(
-                context,
-                response,
-                HttpStatus.OK
-        );
-    }
+		return responseGenerator.successResponse(context, response, HttpStatus.OK);
+	}
 
-    @PutMapping
-    public ResponseEntity<?> saveMyInterests(
-            @RequestBody StudentInterestRequestDTO request,
-            Principal principal,
-            @RequestHeader HttpHeaders headers) {
+	@PutMapping
+	public ResponseEntity<?> saveMyInterests(@RequestBody StudentInterestRequestDTO request, Principal principal,
+			@RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        if (principal == null) {
-            return responseGenerator.errorResponse(
-                    context,
-                    "Unauthorized",
-                    HttpStatus.UNAUTHORIZED
-            );
-        }
+		if (principal == null) {
+			return responseGenerator.errorResponse(context, "Unauthorized", HttpStatus.UNAUTHORIZED);
+		}
 
-        try {
+		try {
 
-            List<InterestResponseDTO> response =
-                    studentInterestService.saveMyInterests(
-                            principal.getName(),
-                            request
-                    );
+			List<InterestResponseDTO> response = studentInterestService.saveMyInterests(principal.getName(), request);
 
-            return responseGenerator.successResponse(
-                    context,
-                    response,
-                    HttpStatus.OK
-            );
+			return responseGenerator.successResponse(context, response, HttpStatus.OK);
 
-        } catch (IllegalArgumentException e) {
+		} catch (IllegalArgumentException e) {
 
-            return responseGenerator.errorResponse(
-                    context,
-                    e.getMessage(),
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-    }
+			return responseGenerator.errorResponse(context, e.getMessage(), HttpStatus.BAD_REQUEST);
+		}
+	}
 }

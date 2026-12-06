@@ -26,121 +26,103 @@ import com.app.repository.UserRepository;
 @Transactional
 public class UserService implements UserDetailsService {
 
-    @Autowired
-    private UserRepository userRepository;
+	@Autowired
+	private UserRepository userRepository;
 
-    @Autowired
-    private UserDAO userDAO;
+	@Autowired
+	private UserDAO userDAO;
 
-    @Autowired
-    private RoleRepository roleRepository;
+	@Autowired
+	private RoleRepository roleRepository;
 
-    @Override
-    public UserDetails loadUserByUsername(String username)
-            throws UsernameNotFoundException {
+	@Override
+	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        User user = userRepository.findByUserName(username)
-                .orElseThrow(() ->
-                    new UsernameNotFoundException(
-                        "Invalid username or password")
-                );
+		User user = userRepository.findByUserName(username)
+				.orElseThrow(() -> new UsernameNotFoundException("Invalid username or password"));
 
-        if (user.getStatus() != Status.ACTIVE) {
-            throw new UsernameNotFoundException(
-                "User account is inactive");
-        }
+		if (user.getStatus() != Status.ACTIVE) {
+			throw new UsernameNotFoundException("User account is inactive");
+		}
 
-        Role role = roleRepository.findById(user.getUserRoleId())
-                .orElseThrow(() ->
-                    new UsernameNotFoundException(
-                        "User role not found")
-                );
+		Role role = roleRepository.findById(user.getUserRoleId())
+				.orElseThrow(() -> new UsernameNotFoundException("User role not found"));
 
-        if (role.getRoleName() == null ||
-                role.getStatus() != Status.ACTIVE) {
-            throw new UsernameNotFoundException(
-                "User role is inactive");
-        }
+		if (role.getRoleName() == null || role.getStatus() != Status.ACTIVE) {
+			throw new UsernameNotFoundException("User role is inactive");
+		}
 
-        String authority = "ROLE_" + role.getRoleName().name();
+		String authority = "ROLE_" + role.getRoleName().name();
 
-        return new org.springframework.security.core.userdetails.User(
-                user.getUserName(),
-                user.getPassword(),
-                Collections.singletonList(
-                    new SimpleGrantedAuthority(authority)
-                )
-        );
-    }
+		return new org.springframework.security.core.userdetails.User(user.getUserName(), user.getPassword(),
+				Collections.singletonList(new SimpleGrantedAuthority(authority)));
+	}
 
-    public Optional<User> getByPhoneNo(String phoneNo) {
-        return userRepository.findByPhoneNo(phoneNo);
-    }
+	public Optional<User> getByPhoneNo(String phoneNo) {
+		return userRepository.findByPhoneNo(phoneNo);
+	}
 
-    public Optional<User> findByUserName(String userName) {
-        return userRepository.findByUserName(userName);
-    }
+	public Optional<User> findByUserName(String userName) {
+		return userRepository.findByUserName(userName);
+	}
 
-    public Optional<User> findByUserEmail(String email) {
-        return userRepository.findByEmail(email);
-    }
+	public Optional<User> findByUserEmail(String email) {
+		return userRepository.findByEmail(email);
+	}
 
-    public Optional<User> findById(UUID id) {
-        return userRepository.findById(id);
-    }
+	public Optional<User> findById(UUID id) {
+		return userRepository.findById(id);
+	}
 
-    public void saveOrUpdate(User user) {
-        userRepository.save(user);
-    }
+	public void saveOrUpdate(User user) {
+		userRepository.save(user);
+	}
 
-    public List<UserResposeDTO> getAll() {
-        return userDAO.findAll();
-    }
+	public List<UserResposeDTO> getAll() {
+		return userDAO.findAll();
+	}
 
-    public Optional<User> findByAddress(String address) {
-        return userRepository.findByAddress(address);
-    }
+	public Optional<User> findByAddress(String address) {
+		return userRepository.findByAddress(address);
+	}
 
-    public Object getById(UUID id) {
-        return userDAO.findById(id);
-    }
+	public Object getById(UUID id) {
+		return userDAO.findById(id);
+	}
 
-    public void update(User user) {
-        userRepository.save(user);
-    }
+	public void update(User user) {
+		userRepository.save(user);
+	}
 
-    public Optional<User> findByPassword(
-            String encryptedPassword,
-            String userName) {
-        return userRepository.findByPasswordAndUserName(
-            encryptedPassword, userName);
-    }
+	public Optional<User> findByPassword(String encryptedPassword, String userName) {
+		return userRepository.findByPasswordAndUserName(encryptedPassword, userName);
+	}
 
-    public void delete(UUID id) {
-        userRepository.deleteById(id);
-    }
+	public void delete(UUID id) {
+		userRepository.deleteById(id);
+	}
 
-    public User findByName(String userName) {
-        return userDAO.findByUserName(userName);
-    }
+	public User findByName(String userName) {
+		return userDAO.findByUserName(userName);
+	}
 
-    public User findByUser(String userName, UUID id) {
-        return userDAO.findByUser(userName, id);
-    }
+	public User findByUser(String userName, UUID id) {
+		return userDAO.findByUser(userName, id);
+	}
 
-    public User findByUserPhone(String phoneNo, UUID id) {
-        return userDAO.findByUserPhone(phoneNo, id);
-    }
+	public User findByUserPhone(String phoneNo, UUID id) {
+		return userDAO.findByUserPhone(phoneNo, id);
+	}
 
-    public User findByPhone(String phoneNo) {
-        return userDAO.findByPhone(phoneNo);
-    }
+	public User findByPhone(String phoneNo) {
+		return userDAO.findByPhone(phoneNo);
+	}
 
-    public User getUserByUserNameOrEmail(String value) {
-        return userDAO.getUserByUserNameOrEmail(value);
-    }
+	public User getUserByUserNameOrEmail(String value) {
+		return userDAO.getUserByUserNameOrEmail(value);
+	}
 
-    public User findByUserEmail(String email, UUID id) {
-        return userDAO.findByUserEmail(email, id);
-    }
+	public User findByUserEmail(String email, UUID id) {
+		return userDAO.findByUserEmail(email, id);
+	}
 }

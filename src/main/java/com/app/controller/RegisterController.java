@@ -25,125 +25,76 @@ import com.app.service.StudentRegistrationService;
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class RegisterController {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(RegisterController.class);
+	private static final Logger logger = LoggerFactory.getLogger(RegisterController.class);
 
-    @Autowired
-    private ResponseGenerator responseGenerator;
+	@Autowired
+	private ResponseGenerator responseGenerator;
 
-    @Autowired
-    private OtpRegistrationService otpService;
+	@Autowired
+	private OtpRegistrationService otpService;
 
-    @Autowired
-    private StudentRegistrationService registrationService;
+	@Autowired
+	private StudentRegistrationService registrationService;
 
-    @PostMapping("/generate-otp")
-    public ResponseEntity<?> generateOtp(
-            @RequestBody OtpPhoneRegisterDto request,
-            @RequestHeader HttpHeaders headers) {
+	@PostMapping("/generate-otp")
+	public ResponseEntity<?> generateOtp(@RequestBody OtpPhoneRegisterDto request, @RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        try {
-            Map<String, Object> data =
-                    otpService.sendOtpEmail(request.getEmail());
+		try {
+			Map<String, Object> data = otpService.sendOtpEmail(request.getEmail());
 
-            logger.info("Registration OTP requested");
+			logger.info("Registration OTP requested");
 
-            return responseGenerator.successResponse(
-                    context,
-                    data,
-                    HttpStatus.OK
-            );
+			return responseGenerator.successResponse(context, data, HttpStatus.OK);
 
-        } catch (Exception e) {
-            logger.warn("OTP request failed: {}", e.getMessage());
+		} catch (Exception e) {
+			logger.warn("OTP request failed: {}", e.getMessage());
 
-            return responseGenerator.errorResponse(
-                    context,
-                    e.getMessage(),
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-    }
+			return responseGenerator.errorResponse(context, e.getMessage(), HttpStatus.BAD_REQUEST);
+		}
+	}
 
-    @PostMapping("/verify-otp")
-    public ResponseEntity<?> verifyOtp(
-            @RequestBody OTPRegister request,
-            @RequestHeader HttpHeaders headers) {
+	@PostMapping("/verify-otp")
+	public ResponseEntity<?> verifyOtp(@RequestBody OTPRegister request, @RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        try {
-            boolean verified = otpService.verifyOtp(
-                    request.getEmail(),
-                    request.getOtp()
-            );
+		try {
+			boolean verified = otpService.verifyOtp(request.getEmail(), request.getOtp());
 
-            if (!verified) {
-                return responseGenerator.errorResponse(
-                        context,
-                        "Invalid or expired OTP",
-                        HttpStatus.BAD_REQUEST
-                );
-            }
+			if (!verified) {
+				return responseGenerator.errorResponse(context, "Invalid or expired OTP", HttpStatus.BAD_REQUEST);
+			}
 
-            return responseGenerator.successResponse(
-                    context,
-                    "OTP Verified Successfully",
-                    HttpStatus.OK
-            );
+			return responseGenerator.successResponse(context, "OTP Verified Successfully", HttpStatus.OK);
 
-        } catch (Exception e) {
-            logger.warn("OTP verification failed: {}", e.getMessage());
+		} catch (Exception e) {
+			logger.warn("OTP verification failed: {}", e.getMessage());
 
-            return responseGenerator.errorResponse(
-                    context,
-                    e.getMessage(),
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-    }
+			return responseGenerator.errorResponse(context, e.getMessage(), HttpStatus.BAD_REQUEST);
+		}
+	}
 
-    @PostMapping("/create")
-    public ResponseEntity<?> createStudent(
-            @RequestBody UserUpdateDTO request,
-            @RequestHeader HttpHeaders headers) {
+	@PostMapping("/create")
+	public ResponseEntity<?> createStudent(@RequestBody UserUpdateDTO request, @RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        try {
-            registrationService.registerStudent(request);
+		try {
+			registrationService.registerStudent(request);
 
-            logger.info(
-                "Student account created at {}",
-                LocalDateTime.now()
-            );
+			logger.info("Student account created at {}", LocalDateTime.now());
 
-            return responseGenerator.successResponse(
-                    context,
-                    "Student Registered Successfully",
-                    HttpStatus.CREATED
-            );
+			return responseGenerator.successResponse(context, "Student Registered Successfully", HttpStatus.CREATED);
 
-        } catch (IllegalArgumentException e) {
-            return responseGenerator.errorResponse(
-                    context,
-                    e.getMessage(),
-                    HttpStatus.BAD_REQUEST
-            );
+		} catch (IllegalArgumentException e) {
+			return responseGenerator.errorResponse(context, e.getMessage(), HttpStatus.BAD_REQUEST);
 
-        } catch (Exception e) {
-            logger.error("Student registration failed", e);
+		} catch (Exception e) {
+			logger.error("Student registration failed", e);
 
-            return responseGenerator.errorResponse(
-                    context,
-                    "Unable to create account",
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-    }
+			return responseGenerator.errorResponse(context, "Unable to create account", HttpStatus.BAD_REQUEST);
+		}
+	}
 }

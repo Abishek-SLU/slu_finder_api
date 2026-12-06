@@ -19,26 +19,19 @@ import com.app.service.IInterestService;
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class InterestController {
 
-    @Autowired
-    private IInterestService interestService;
+	@Autowired
+	private IInterestService interestService;
 
-    @Autowired
-    private ResponseGenerator responseGenerator;
+	@Autowired
+	private ResponseGenerator responseGenerator;
 
-    @GetMapping
-    public ResponseEntity<?> getAllInterests(
-            @RequestHeader HttpHeaders headers) {
+	@GetMapping
+	public ResponseEntity<?> getAllInterests(@RequestHeader HttpHeaders headers) {
 
-        TransactionContext context =
-                responseGenerator.generateTransationContext(headers);
+		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-        List<InterestResponseDTO> interests =
-                interestService.getAllInterests();
+		List<InterestResponseDTO> interests = interestService.getAllInterests();
 
-        return responseGenerator.successResponse(
-                context,
-                interests,
-                HttpStatus.OK
-        );
-    }
+		return responseGenerator.successResponse(context, interests, HttpStatus.OK);
+	}
 }

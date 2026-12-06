@@ -19,48 +19,28 @@ import com.app.service.IStudentDiscoveryService;
 @CrossOrigin(origins = "*", maxAge = 3600)
 public class StudentDiscoveryController {
 
-    @Autowired
-    private IStudentDiscoveryService discoveryService;
+	@Autowired
+	private IStudentDiscoveryService discoveryService;
 
-    @Autowired
-    private ResponseGenerator responseGenerator;
+	@Autowired
+	private ResponseGenerator responseGenerator;
 
-    @GetMapping("/discover")
-    public ResponseEntity<?> discoverStudents(
-            Principal principal,
-            @RequestHeader HttpHeaders httpHeaders) {
+	@GetMapping("/discover")
+	public ResponseEntity<?> discoverStudents(Principal principal, @RequestHeader HttpHeaders httpHeaders) {
 
-        TransactionContext context =
-            responseGenerator.generateTransationContext(
-                httpHeaders
-            );
+		TransactionContext context = responseGenerator.generateTransationContext(httpHeaders);
 
-        if (principal == null) {
-            return responseGenerator.errorResponse(
-                context,
-                "Authentication required",
-                HttpStatus.UNAUTHORIZED
-            );
-        }
+		if (principal == null) {
+			return responseGenerator.errorResponse(context, "Authentication required", HttpStatus.UNAUTHORIZED);
+		}
 
-        try {
-            List<StudentDiscoveryDTO> students =
-                discoveryService.discoverStudents(
-                    principal.getName()
-                );
+		try {
+			List<StudentDiscoveryDTO> students = discoveryService.discoverStudents(principal.getName());
 
-            return responseGenerator.successResponse(
-                context,
-                students,
-                HttpStatus.OK
-            );
+			return responseGenerator.successResponse(context, students, HttpStatus.OK);
 
-        } catch (IllegalArgumentException ex) {
-            return responseGenerator.errorResponse(
-                context,
-                ex.getMessage(),
-                HttpStatus.NOT_FOUND
-            );
-        }
-    }
+		} catch (IllegalArgumentException ex) {
+			return responseGenerator.errorResponse(context, ex.getMessage(), HttpStatus.NOT_FOUND);
+		}
+	}
 }

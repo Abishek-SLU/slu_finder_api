@@ -8,10 +8,7 @@ import com.app.dto.StudentInterestRequestDTO;
 
 public interface IStudentInterestService {
 
-    List<InterestResponseDTO> getMyInterests(String username);
+	List<InterestResponseDTO> getMyInterests(String username);
 
-    List<InterestResponseDTO> saveMyInterests(
-            String username,
-            StudentInterestRequestDTO request
-    );
+	List<InterestResponseDTO> saveMyInterests(String username, StudentInterestRequestDTO request);
 }
