@@ -1,9 +1,11 @@
+
 package com.app.dao;
 
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -20,20 +22,15 @@ public class StudentDiscoveryDAO {
 
 	public List<StudentDiscoveryDTO> findStudents(String currentUserId) {
 
-		String sql = "SELECT " + "u.id AS userId, " + "u.user_name AS userName, " + "u.full_name AS fullName, "
+		String sql = "SELECT DISTINCT " + "u.id AS userId, " + "u.user_name AS userName, " + "u.full_name AS fullName, "
 				+ "p.program AS program, " + "p.major AS major, " + "p.academic_year AS academicYear, "
-				+ "p.bio AS bio, " + "p.profile_image_url AS profileImageUrl, "
-				+ "COUNT(DISTINCT mine.interest_id) AS sharedCount " + "FROM tb_users u "
-				+ "INNER JOIN tb_student_profile p " + "ON p.user_id = u.id " + "LEFT JOIN tb_student_interests theirs "
-				+ "ON theirs.user_id = u.id " + "LEFT JOIN tb_student_interests mine "
-				+ "ON mine.interest_id = theirs.interest_id " + "AND mine.user_id = :currentUserId "
-				+ "WHERE u.id <> :currentUserId " + "AND u.deleted_on IS NULL " + "AND UPPER(u.status) = 'ACTIVE' "
-				+ "GROUP BY u.id, u.user_name, u.full_name, " + "p.program, p.major, p.academic_year, "
-				+ "p.bio, p.profile_image_url " + "ORDER BY sharedCount DESC, u.full_name ASC " + "LIMIT 50";
+				+ "p.bio AS bio, " + "p.profile_image_url AS profileImageUrl " + "FROM tb_users u "
+				+ "INNER JOIN tb_student_profile p " + "ON p.user_id = u.id " + "WHERE u.id <> :currentUserId "
+				+ "AND u.deleted_on IS NULL " + "AND UPPER(u.status) = 'ACTIVE'";
 
 		MapSqlParameterSource parameters = new MapSqlParameterSource().addValue("currentUserId", currentUserId);
 
-		List<StudentDiscoveryDTO> students = jdbcTemplate.query(sql, parameters, (rs, rowNum) -> {
+		return jdbcTemplate.query(sql, parameters, (rs, rowNum) -> {
 
 			StudentDiscoveryDTO dto = new StudentDiscoveryDTO();
 
@@ -45,43 +42,46 @@ public class StudentDiscoveryDAO {
 			dto.setAcademicYear(rs.getString("academicYear"));
 			dto.setBio(rs.getString("bio"));
 			dto.setProfileImageUrl(rs.getString("profileImageUrl"));
-			dto.setSharedInterestCount(rs.getInt("sharedCount"));
 
 			return dto;
 		});
+	}
 
-		if (students.isEmpty()) {
-			return students;
-		}
+	public Map<String, Set<String>> findAllStudentInterests() {
 
-		List<String> ids = new ArrayList<>();
+		String sql = "SELECT DISTINCT " + "u.id AS userId, " + "si.interest_id AS interestId " + "FROM tb_users u "
+				+ "INNER JOIN tb_student_profile p " + "ON p.user_id = u.id " + "LEFT JOIN tb_student_interests si "
+				+ "ON si.user_id = u.id " + "WHERE u.deleted_on IS NULL " + "AND UPPER(u.status) = 'ACTIVE'";
 
-		Map<String, StudentDiscoveryDTO> studentMap = new HashMap<>();
+		Map<String, Set<String>> result = new HashMap<>();
 
-		for (StudentDiscoveryDTO student : students) {
-			ids.add(student.getUserId());
-			studentMap.put(student.getUserId(), student);
-		}
+		jdbcTemplate.query(sql, new MapSqlParameterSource(), rs -> {
 
-		String interestsSql = "SELECT DISTINCT si.user_id AS userId, " + "i.name AS interestName "
-				+ "FROM tb_student_interests si " + "INNER JOIN tb_interests i " + "ON i.id = si.interest_id "
-				+ "INNER JOIN tb_student_interests mine " + "ON mine.interest_id = si.interest_id "
-				+ "WHERE mine.user_id = :currentUserId " + "AND si.user_id IN (:studentIds) "
-				+ "ORDER BY si.user_id, i.name";
-
-		MapSqlParameterSource interestParams = new MapSqlParameterSource().addValue("currentUserId", currentUserId)
-				.addValue("studentIds", ids);
-
-		jdbcTemplate.query(interestsSql, interestParams, rs -> {
 			String userId = rs.getString("userId");
 
-			StudentDiscoveryDTO student = studentMap.get(userId);
+			String interestId = rs.getString("interestId");
 
-			if (student != null) {
-				student.getSharedInterests().add(rs.getString("interestName"));
+			Set<String> interests = result.computeIfAbsent(userId, key -> new HashSet<>());
+
+			if (interestId != null) {
+				interests.add(interestId);
 			}
 		});
 
-		return students;
+		return result;
+	}
+
+	public Map<String, String> findInterestNames() {
+
+		String sql = "SELECT id, name " + "FROM tb_interests";
+
+		Map<String, String> result = new HashMap<>();
+
+		jdbcTemplate.query(sql, new MapSqlParameterSource(), rs -> {
+
+			result.put(rs.getString("id"), rs.getString("name"));
+		});
+
+		return result;
 	}
 }
