@@ -16,4 +16,5 @@ src/main/resources/application-staging.properties
 *.log
 
 # Maven build
+target/.DS_Store
 target/
