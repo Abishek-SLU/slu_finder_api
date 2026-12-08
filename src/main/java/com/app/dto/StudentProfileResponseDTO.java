@@ -27,4 +27,6 @@ public class StudentProfileResponseDTO {
     private String major;
 
     private String profileImageUrl;
+
+    private boolean profileVisible = true;
 }

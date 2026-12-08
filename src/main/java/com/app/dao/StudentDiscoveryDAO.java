@@ -26,7 +26,7 @@ public class StudentDiscoveryDAO {
 				+ "p.program AS program, " + "p.major AS major, " + "p.academic_year AS academicYear, "
 				+ "p.bio AS bio, " + "p.profile_image_url AS profileImageUrl " + "FROM tb_users u "
 				+ "INNER JOIN tb_student_profile p " + "ON p.user_id = u.id " + "WHERE u.id <> :currentUserId "
-				+ "AND u.deleted_on IS NULL " + "AND UPPER(u.status) = 'ACTIVE'";
+				+ "AND u.deleted_on IS NULL " + "AND p.profile_visible = TRUE " + "AND UPPER(u.status) = 'ACTIVE'";
 
 		MapSqlParameterSource parameters = new MapSqlParameterSource().addValue("currentUserId", currentUserId);
 
