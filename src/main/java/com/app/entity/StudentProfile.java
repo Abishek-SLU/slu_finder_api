@@ -62,6 +62,9 @@ public class StudentProfile {
 
     @Column(name = "modified_on")
     private LocalDateTime modifiedOn;
+    
+    @Column(name = "profile_visible", nullable = false)
+    private boolean profileVisible = true;
 
     @javax.persistence.PrePersist
     public void onCreate() {
