@@ -26,7 +26,12 @@ public class StudentDiscoveryDAO {
 				+ "p.program AS program, " + "p.major AS major, " + "p.academic_year AS academicYear, "
 				+ "p.bio AS bio, " + "p.profile_image_url AS profileImageUrl " + "FROM tb_users u "
 				+ "INNER JOIN tb_student_profile p " + "ON p.user_id = u.id " + "WHERE u.id <> :currentUserId "
-				+ "AND u.deleted_on IS NULL " + "AND p.profile_visible = TRUE " + "AND UPPER(u.status) = 'ACTIVE'";
+				+ "AND u.deleted_on IS NULL " + "AND p.profile_visible = TRUE " + "AND UPPER(u.status) = 'ACTIVE' "
+
+				// Bidirectional block filtering
+				+ "AND NOT EXISTS (" + "SELECT 1 FROM tb_student_blocks b " + "WHERE "
+				+ "(b.blocker_id = :currentUserId " + "AND b.blocked_id = u.id) " + "OR " + "(b.blocker_id = u.id "
+				+ "AND b.blocked_id = :currentUserId)" + ")";
 
 		MapSqlParameterSource parameters = new MapSqlParameterSource().addValue("currentUserId", currentUserId);
 
@@ -39,8 +44,11 @@ public class StudentDiscoveryDAO {
 			dto.setFullName(rs.getString("fullName"));
 			dto.setProgram(rs.getString("program"));
 			dto.setMajor(rs.getString("major"));
+
 			dto.setAcademicYear(rs.getString("academicYear"));
+
 			dto.setBio(rs.getString("bio"));
+
 			dto.setProfileImageUrl(rs.getString("profileImageUrl"));
 
 			return dto;

@@ -23,89 +23,71 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableGlobalMethodSecurity(prePostEnabled = true)
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
-    @Resource(name = "userService")
-    private UserDetailsService userDetailsService;
+	@Resource(name = "userService")
+	private UserDetailsService userDetailsService;
 
-    @Autowired
-    private JwtAuthenticationEntryPoint unauthorizedHandler;
+	@Autowired
+	private JwtAuthenticationEntryPoint unauthorizedHandler;
 
-    @Override
-    @Bean
-    public AuthenticationManager authenticationManagerBean()
-            throws Exception {
-        return super.authenticationManagerBean();
-    }
+	@Override
+	@Bean
+	public AuthenticationManager authenticationManagerBean() throws Exception {
 
-    @Autowired
-    public void configureAuthentication(
-            AuthenticationManagerBuilder auth)
-            throws Exception {
+		return super.authenticationManagerBean();
+	}
 
-        auth.userDetailsService(userDetailsService)
-            .passwordEncoder(encoder());
-    }
+	@Autowired
+	public void configureAuthentication(AuthenticationManagerBuilder auth) throws Exception {
 
-    @Bean
-    public JwtAuthenticationFilter authenticationTokenFilterBean()
-            throws Exception {
+		auth.userDetailsService(userDetailsService).passwordEncoder(encoder());
+	}
 
-        return new JwtAuthenticationFilter();
-    }
+	@Bean
+	public JwtAuthenticationFilter authenticationTokenFilterBean() throws Exception {
 
-    @Override
-    public void configure(WebSecurity web) throws Exception {
+		return new JwtAuthenticationFilter();
+	}
 
-        web.ignoring().antMatchers(
-            "/v2/api-docs",
-            "/swagger-resources/**",
-            "/swagger-ui.html",
-            "/configuration/**",
-            "/webjars/**"
-        );
-    }
+	@Override
+	public void configure(WebSecurity web) throws Exception {
 
-    @Override
-    protected void configure(HttpSecurity http) throws Exception {
+		web.ignoring().antMatchers("/v2/api-docs", "/swagger-resources/**", "/swagger-ui.html", "/configuration/**",
+				"/webjars/**");
+	}
 
-        http.cors().and()
-            .csrf().disable()
-            .authorizeRequests()
+	@Override
+	protected void configure(HttpSecurity http) throws Exception {
 
-            // Public authentication endpoints
-            .antMatchers(
-                "/auth/login",
-                "/api/register/generate-otp",
-                "/api/register/verify-otp",
-                "/api/register/create"
-            ).permitAll()
+		http.cors().and().csrf().disable().authorizeRequests()
 
-            // Administrator-only user management
-            .antMatchers("/api/user/**")
-            .hasAnyRole("ADMIN", "SUPERADMIN")
+				// Public authentication endpoints
+				.antMatchers("/auth/login", "/api/register/generate-otp", "/api/register/verify-otp",
+						"/api/register/create")
+				.permitAll()
 
-            // Old generic registration endpoint is not public
-            .antMatchers("/api/register/**")
-            .denyAll()
+				// Administrator endpoints
+				.antMatchers("/api/user/**").hasAnyRole("ADMIN", "SUPERADMIN")
 
-            // Other endpoints require authentication
-            .anyRequest().authenticated()
+				// Restrict old registration endpoints
+				.antMatchers("/api/register/**").denyAll()
 
-            .and()
-            .exceptionHandling()
-            .authenticationEntryPoint(unauthorizedHandler)
+				// Student-only endpoints
+				.antMatchers("/api/student/**").hasRole("STUDENT")
 
-            .and()
-            .sessionManagement()
-            .sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+				// All other endpoints require authentication
+				// This must always be the last rule
+				.anyRequest().authenticated()
 
-        http.addFilterBefore(
-            authenticationTokenFilterBean(),
-            UsernamePasswordAuthenticationFilter.class
-        );
-    }
+				.and().exceptionHandling().authenticationEntryPoint(unauthorizedHandler)
 
-    @Bean
-    public BCryptPasswordEncoder encoder() {
-        return new BCryptPasswordEncoder(12);
-    }
+				.and().sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+
+		http.addFilterBefore(authenticationTokenFilterBean(), UsernamePasswordAuthenticationFilter.class);
+	}
+
+	@Bean
+	public BCryptPasswordEncoder encoder() {
+
+		return new BCryptPasswordEncoder(12);
+	}
 }

@@ -10,11 +10,11 @@ import com.app.entity.Conversation;
 
 public interface IMessageService {
 
-	Conversation startConversation(String userName, UUID friendRequestId);
+	Conversation startConversation(String username, UUID friendRequestId);
 
-	MessageDTO sendMessage(String userName, UUID conversationId, String messageText);
+	MessageDTO sendMessage(String username, UUID conversationId, String messageText, UUID clientMessageId);
 
-	List<MessageDTO> getMessages(String userName, UUID conversationId);
+	List<MessageDTO> getMessages(String username, UUID conversationId);
 
-	List<ConversationDTO> getConversations(String userName);
+	List<ConversationDTO> getConversations(String username);
 }
