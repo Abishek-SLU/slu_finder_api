@@ -1,3 +1,4 @@
+
 package com.app.dto;
 
 import java.util.ArrayList;
@@ -21,4 +22,12 @@ public class StudentDiscoveryDTO {
 
     private List<String> sharedInterests =
             new ArrayList<>();
+
+    private int totalInterestCount;
+
+    private double jaccardScore;
+
+    private double weightedJaccardScore;
+
+    private double matchPercentage;
 }
