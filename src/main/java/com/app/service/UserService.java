@@ -41,7 +41,8 @@ public class UserService implements UserDetailsService {
 		User user = userRepository.findByUserName(username)
 				.orElseThrow(() -> new UsernameNotFoundException("Invalid username or password"));
 
-		if (user.getStatus() != Status.ACTIVE) {
+		if (user.getStatus() != Status.ACTIVE
+		        || user.getDeletedOn() != null) {
 			throw new UsernameNotFoundException("User account is inactive");
 		}
 

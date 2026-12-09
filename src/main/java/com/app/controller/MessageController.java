@@ -22,6 +22,7 @@ import com.app.service.IMessageService;
 public class MessageController {
 
 	private final IMessageService messageService;
+
 	private final ResponseGenerator responseGenerator;
 
 	public MessageController(IMessageService messageService, ResponseGenerator responseGenerator) {
@@ -33,6 +34,7 @@ public class MessageController {
 	private String getUserName(Principal principal) {
 
 		if (principal == null) {
+
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please login first");
 		}
 
@@ -55,14 +57,25 @@ public class MessageController {
 
 		TransactionContext context = responseGenerator.generateTransationContext(headers);
 
-		if (request == null || !request.containsKey("messageText")) {
+		if (request == null || request.get("messageText") == null || request.get("clientMessageId") == null) {
 
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message text is required");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Message text and client message ID are required");
 		}
 
-		return responseGenerator.successResponse(context,
-				messageService.sendMessage(getUserName(principal), conversationId, request.get("messageText")),
-				HttpStatus.OK);
+		UUID clientMessageId;
+
+		try {
+
+			clientMessageId = UUID.fromString(request.get("clientMessageId"));
+
+		} catch (IllegalArgumentException ex) {
+
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid client message ID");
+		}
+
+		return responseGenerator.successResponse(context, messageService.sendMessage(getUserName(principal),
+				conversationId, request.get("messageText"), clientMessageId), HttpStatus.OK);
 	}
 
 	@GetMapping("/{conversationId}")

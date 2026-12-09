@@ -2,14 +2,21 @@
 package com.app.service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.app.dao.MessageDAO;
+import com.app.dao.StudentSafetyDAO;
 import com.app.dto.ConversationDTO;
 import com.app.dto.MessageDTO;
 import com.app.entity.Conversation;
@@ -23,32 +30,33 @@ import com.app.repository.MessageRepository;
 import com.app.repository.UserRepository;
 
 @Service
+@Transactional(isolation = Isolation.READ_COMMITTED)
 public class MessageService implements IMessageService {
 
-	private final ConversationRepository conversationRepository;
-	private final FriendRequestRepository friendRequestRepository;
-	private final MessageRepository messageRepository;
-	private final UserRepository userRepository;
-	private final MessageDAO messageDAO;
+	@Autowired
+	private ConversationRepository conversationRepository;
 
-	public MessageService(ConversationRepository conversationRepository,
-			FriendRequestRepository friendRequestRepository, MessageRepository messageRepository,
-			UserRepository userRepository, MessageDAO messageDAO) {
+	@Autowired
+	private FriendRequestRepository friendRequestRepository;
 
-		this.conversationRepository = conversationRepository;
-		this.friendRequestRepository = friendRequestRepository;
-		this.messageRepository = messageRepository;
-		this.userRepository = userRepository;
-		this.messageDAO = messageDAO;
-	}
+	@Autowired
+	private MessageRepository messageRepository;
 
-	private User getLoggedInUser(String userName) {
+	@Autowired
+	private UserRepository userRepository;
 
-		if (userName == null || userName.trim().isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please login first");
-		}
+	@Autowired
+	private MessageDAO messageDAO;
 
-		User user = userRepository.findByUserName(userName)
+	@Autowired
+	private StudentSafetyDAO safetyDAO;
+
+	@PersistenceContext(unitName = "entityManagerFactory")
+	private EntityManager entityManager;
+
+	private User getLoggedInUser(String username) {
+
+		User user = userRepository.findByUserName(username)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
 
 		if (user.getStatus() != Status.ACTIVE || user.getDeletedOn() != null) {
@@ -61,31 +69,33 @@ public class MessageService implements IMessageService {
 
 	private void validateFriendship(FriendRequest friend, UUID currentUserId) {
 
-		boolean participant = friend.getSenderId().equals(currentUserId)
-				|| friend.getReceiverId().equals(currentUserId);
+		if (!friend.getSenderId().equals(currentUserId) && !friend.getReceiverId().equals(currentUserId)) {
 
-		if (!participant) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access this conversation");
 		}
 
-		if (!"ACCEPTED".equals(friend.getStatus())) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Friend request must be accepted first");
+		// Serialize message operations and blocking
+		safetyDAO.lockUsers(friend.getSenderId(), friend.getReceiverId());
+
+		entityManager.refresh(friend);
+
+		if (!friend.getSenderId().equals(currentUserId) && !friend.getReceiverId().equals(currentUserId)) {
+
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access this conversation");
 		}
 
-		UUID otherUserId = friend.getSenderId().equals(currentUserId) ? friend.getReceiverId() : friend.getSenderId();
+		safetyDAO.requireNotBlocked(friend.getSenderId(), friend.getReceiverId());
 
-		User otherUser = userRepository.findById(otherUserId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Other student is not available"));
+		if (!"ACCEPTED".equals(friend.getStatus())) {
 
-		if (otherUser.getStatus() != Status.ACTIVE || otherUser.getDeletedOn() != null) {
-
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Other student is not active");
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Friend request must be accepted first");
 		}
 	}
 
 	private Conversation getAuthorizedConversation(UUID conversationId, UUID currentUserId) {
 
 		if (conversationId == null) {
+
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Conversation ID is required");
 		}
 
@@ -93,7 +103,7 @@ public class MessageService implements IMessageService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
 
 		FriendRequest friend = friendRequestRepository.findById(conversation.getFriendRequestId())
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Friend relationship not found"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relationship not found"));
 
 		validateFriendship(friend, currentUserId);
 
@@ -101,38 +111,36 @@ public class MessageService implements IMessageService {
 	}
 
 	@Override
-	@Transactional
-	public Conversation startConversation(String userName, UUID friendRequestId) {
+	public Conversation startConversation(String username, UUID friendRequestId) {
 
-		User user = getLoggedInUser(userName);
-
-		if (friendRequestId == null) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Friend request ID is required");
-		}
+		User user = getLoggedInUser(username);
 
 		FriendRequest friend = friendRequestRepository.findById(friendRequestId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Friend request not found"));
 
 		validateFriendship(friend, user.getId());
 
-		// Return existing conversation if already created
 		return conversationRepository.findByFriendRequestId(friendRequestId).orElseGet(() -> {
 
 			Conversation conversation = new Conversation();
 
 			conversation.setFriendRequestId(friendRequestId);
 
-			return conversationRepository.save(conversation);
+			return conversationRepository.saveAndFlush(conversation);
 		});
 	}
 
 	@Override
-	@Transactional
-	public MessageDTO sendMessage(String userName, UUID conversationId, String messageText) {
+	public MessageDTO sendMessage(String username, UUID conversationId, String messageText, UUID clientMessageId) {
 
-		User user = getLoggedInUser(userName);
+		User user = getLoggedInUser(username);
 
 		getAuthorizedConversation(conversationId, user.getId());
+
+		if (clientMessageId == null) {
+
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Client message ID is required");
+		}
 
 		if (messageText == null || messageText.trim().isEmpty()) {
 
@@ -142,35 +150,41 @@ public class MessageService implements IMessageService {
 		String cleanedMessage = messageText.trim();
 
 		if (cleanedMessage.length() > 2000) {
+
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message cannot exceed 2000 characters");
+		}
+
+		Optional<Message> existing = messageRepository.findByConversationIdAndSenderIdAndClientMessageId(conversationId,
+				user.getId(), clientMessageId);
+
+		if (existing.isPresent()) {
+
+			Message previous = existing.get();
+
+			if (!previous.getMessageText().equals(cleanedMessage)) {
+
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "Message ID already used for different content");
+			}
+
+			return toDTO(previous, user);
 		}
 
 		Message message = new Message();
 
 		message.setConversationId(conversationId);
 		message.setSenderId(user.getId());
+		message.setClientMessageId(clientMessageId);
 		message.setMessageText(cleanedMessage);
 
-		Message saved = messageRepository.save(message);
+		Message saved = messageRepository.saveAndFlush(message);
 
-		MessageDTO dto = new MessageDTO();
-
-		dto.setMessageId(saved.getId());
-		dto.setConversationId(saved.getConversationId());
-		dto.setSenderId(saved.getSenderId());
-		dto.setSenderName(user.getFullName());
-		dto.setSenderUserName(user.getUserName());
-		dto.setMessageText(saved.getMessageText());
-		dto.setCreatedOn(saved.getCreatedOn());
-
-		return dto;
+		return toDTO(saved, user);
 	}
 
 	@Override
-	@Transactional(readOnly = true)
-	public List<MessageDTO> getMessages(String userName, UUID conversationId) {
+	public List<MessageDTO> getMessages(String username, UUID conversationId) {
 
-		User user = getLoggedInUser(userName);
+		User user = getLoggedInUser(username);
 
 		getAuthorizedConversation(conversationId, user.getId());
 
@@ -178,11 +192,32 @@ public class MessageService implements IMessageService {
 	}
 
 	@Override
-	@Transactional(readOnly = true)
-	public List<ConversationDTO> getConversations(String userName) {
+	@Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
+	public List<ConversationDTO> getConversations(String username) {
 
-		User user = getLoggedInUser(userName);
+		User user = getLoggedInUser(username);
 
 		return messageDAO.getConversations(user.getId());
+	}
+
+	private MessageDTO toDTO(Message message, User user) {
+
+		MessageDTO dto = new MessageDTO();
+
+		dto.setMessageId(message.getId());
+
+		dto.setConversationId(message.getConversationId());
+
+		dto.setSenderId(message.getSenderId());
+
+		dto.setSenderName(user.getFullName());
+
+		dto.setSenderUserName(user.getUserName());
+
+		dto.setMessageText(message.getMessageText());
+
+		dto.setCreatedOn(message.getCreatedOn());
+
+		return dto;
 	}
 }

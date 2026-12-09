@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-
+import com.app.dao.StudentSafetyDAO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +31,8 @@ public class StudentInterestService implements IStudentInterestService {
 
 	@Autowired
 	private UserRepository userRepository;
+	@Autowired
+	private StudentSafetyDAO safetyDAO;
 
 	@Override
 	@Transactional(readOnly = true)
