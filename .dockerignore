@@ -1,0 +1,16 @@
+.git
+.gitignore
+target
+logs
+.settings
+.classpath
+.project
+.DS_Store
+
+.env
+.env.*
+**/serviceAccountKey.json
+**/application-dev.properties
+**/application-staging.properties
+
+*.log
