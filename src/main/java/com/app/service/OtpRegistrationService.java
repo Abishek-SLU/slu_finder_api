@@ -10,7 +10,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.beans.factory.annotation.Value;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -18,6 +18,12 @@ import java.util.Map;
 
 @Service
 public class OtpRegistrationService {
+	
+	@Autowired
+	private GmailApiService gmailApiService;
+
+	@Value("${gmail.api.enabled:false}")
+	private boolean gmailApiEnabled;
 
 	@Autowired
 	private OTPRegisterRepository otpRepo;
@@ -85,7 +91,17 @@ public class OtpRegistrationService {
 				"Hello,\n\n" + "Your SLU Finder verification code is: " + otp + "\n\nThis code expires in 5 minutes."
 						+ "\n\nIf you did not request this code, ignore this email." + "\n\nSLU Finder Team");
 
-		mailSender.send(message);
+		if (gmailApiEnabled) {
+
+		    gmailApiService.sendEmail(
+		            studentEmail,
+		            message.getSubject(),
+		            message.getText());
+
+		} else {
+
+		    mailSender.send(message);
+		}
 
 		Map<String, Object> response = new HashMap<>();
 		response.put("message", "OTP sent successfully");
