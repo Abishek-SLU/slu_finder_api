@@ -1,7 +1,15 @@
+
 # Sensitive files
 src/main/resources/serviceAccountKey.json
 src/main/resources/application-dev.properties
 src/main/resources/application-staging.properties
+
+.env
+.env.*
+!.env.example
+client_secret*.json
+credentials.json
+token.json
 
 # Mac files
 .DS_Store
@@ -11,9 +19,22 @@ src/main/resources/application-staging.properties
 .project
 .settings/
 
+# VS Code files
+.vscode/
+
+# IntelliJ files
+.idea/
+*.iml
+
 # Logs
 *.log
+logs/
+hs_err_pid*
+replay_pid*
 
 # Maven build
-target/.DS_Store
 target/
+
+# Temporary files
+*.tmp
+*.bak
